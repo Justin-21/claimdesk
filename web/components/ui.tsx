@@ -4,7 +4,10 @@ import { statusName } from '../types'
 export function Brand() {
   return (
     <div className="brand">
-      <span className="brand-mark">✓</span>Claimdesk
+      <span className="brand-mark" aria-hidden="true">
+        ✓
+      </span>
+      Claimdesk
     </div>
   )
 }

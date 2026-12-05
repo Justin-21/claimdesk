@@ -74,8 +74,19 @@ export function Workspace({ person, signOut }: { person: Person; signOut: () => 
           ))}
         </nav>
         <div className="sidebar-footer">
-          <strong>{person.name}</strong>
-          <small>{person.email}</small>
+          <div className="sidebar-profile">
+            <span className="profile-avatar" aria-hidden="true">
+              {person.name
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((name) => name[0])
+                .join('')}
+            </span>
+            <div>
+              <strong>{person.name}</strong>
+              <small>{person.email}</small>
+            </div>
+          </div>
           <button className="quiet" onClick={signOut}>
             Sign out
           </button>

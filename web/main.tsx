@@ -4,6 +4,8 @@ import { ApiError, api, getToken, setToken } from './api'
 import { Workspace } from './components/Workspace'
 import { Login } from './pages/Login'
 import type { Person } from './types'
+import '@fontsource-variable/dm-sans'
+import '@fontsource-variable/plus-jakarta-sans'
 import './style.css'
 
 function App() {

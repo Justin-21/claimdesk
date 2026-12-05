@@ -26,14 +26,12 @@ export function Login({ onLogin }: { onLogin: () => Promise<void> }) {
     <main className="login">
       <div className="login-intro">
         <Brand />
-        <h1>Insurance claims workspace</h1>
+        <h1>Manage insurance claims in one place.</h1>
         <p>Configure products, submit evidence and track claims through each review stage.</p>
-        <div className="login-decoration" aria-hidden="true">
-          ✓
-        </div>
+        <div className="login-decoration" aria-hidden="true" />
       </div>
       <div className="login-side">
-        <form className="stack login-form" onSubmit={signIn}>
+        <form className="stack panel login-form" onSubmit={signIn}>
           <div>
             <h2>Sign in</h2>
             <p className="muted">Enter your workspace credentials.</p>
