@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { actorOf, allow } from '../auth'
-import { check, evaluate, route, type Field, type Answers } from '../domain'
+import { check, evaluate, requiredDocuments, route, type Field, type Answers } from '../domain'
 import { fail, objectId, shape } from '../http'
 import { change, definitionOf, due, event, getClaim, timestamp } from '../services/claims'
 import { decideClaim } from '../services/workflow'
@@ -74,12 +74,7 @@ claimRoutes.put('/claims/:id', allow('customer'), async (req, res) => {
       .map((evidence) => evidence.id)
   )
   const values = { ...result.answers, claim_amount: amount, insurance_type: claim.productName }
-  const requirements = [
-    ...definition.documents,
-    ...(definition.documentRules ?? [])
-      .filter((rule) => check(rule.when, values))
-      .map((rule) => rule.document),
-  ]
+  const requirements = requiredDocuments(definition, values)
   const errors = { ...result.errors, ...validateFiles(definition.fields, result.answers, statuses) }
   if (submit) {
     if (amount <= 0 || amount > definition.limit)

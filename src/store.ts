@@ -5,7 +5,14 @@ import type { Answers, Definition, Role, Stage, Status } from './domain'
 
 export const client = new MongoClient(config.mongoUrl, { promoteBuffers: true })
 export const db = client.db(config.mongoDb)
-export type User = { orgId: string; email: string; name: string; role: Role; password: string }
+export type User = {
+  orgId: string
+  email: string
+  name: string
+  role: Role
+  seniorReviewer?: boolean
+  password: string
+}
 export type Actor = Omit<User, 'password'> & { _id: ObjectId }
 export type Product = {
   orgId: string

@@ -48,6 +48,7 @@ All seed accounts use the fictional demo password `ClaimdeskDemo!` unless you se
 | Organization Admin | admin@aster.example | Configure and publish products, forms and workflows |
 | Claims Officer | officer@aster.example | Review intake, verify files, request information and forward claims |
 | Reviewer | reviewer@aster.example | Review assigned stages, approve, reject or request information |
+| Reviewer (senior) | reviewer2@aster.example | Complete stages restricted to senior reviewers |
 | Customer | customer@aster.example | Submit claims with evidence and track progress |
 
 Use `customer2@aster.example` to test claim ownership. Replace `aster.example` with `juniper.example` or `slate.example` for equivalents in the other tenants.
@@ -91,6 +92,6 @@ With Docker Compose running, use `docker compose run --rm -e TEST_MONGO_URL=mong
 ## Decisions
 
 - Forms reference earlier fields, making evaluation order explicit and preventing dependency cycles. Conditions use equality, numeric comparison and presence checks. Calculations sum earlier numeric fields. The rule engine evaluates a fixed set of operators without running code from a definition.
-- Product versions publish together so a claim can pin a consistent form and workflow. Historical definitions are kept with submitted claims. Review queues assign work by role, with in-app notifications for assignments and customer outcomes.
+- Product versions publish together so a claim can pin a consistent form and workflow. Historical definitions are kept with submitted claims. Review queues assign work by role, with in-app notifications for assignments and customer outcomes. Senior reviewers are a subset of the Reviewer role. Stages can require verified evidence before a claim advances.
 - Deadlines come from the active stage. Escalation changes the assigned role once for that stage. Approval is sequential. Parallel stages, outbound delivery, PDF export and integrations are outside the demo scope.
 - File signatures provide basic format checks for the demo. The application is configured for local development and uses fictional credentials and evidence.

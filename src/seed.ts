@@ -1,14 +1,5 @@
 import { ObjectId } from 'mongodb'
-import {
-  client,
-  indexes,
-  orgs,
-  users,
-  products,
-  claims,
-  hashPassword,
-  type Claim,
-} from './store'
+import { client, indexes, orgs, users, products, claims, hashPassword, type Claim } from './store'
 import { route, type Definition, type Role, type Status } from './domain'
 
 const names = ['Aster Mutual', 'Juniper Assurance', 'Slate Cover']
@@ -50,16 +41,12 @@ try {
         password: demoPassword,
       },
     },
-    { upsert: true },
+    { upsert: true }
   )
   for (const [i, name] of names.entries()) {
     const org = id(100 + i)
     const orgId = org.toHexString()
-    await orgs.updateOne(
-      { _id: org },
-      { $setOnInsert: { name } },
-      { upsert: true },
-    )
+    await orgs.updateOne({ _id: org }, { $setOnInsert: { name } }, { upsert: true })
     for (const [j, role] of roles.entries()) {
       const suffix = j < 4 ? role : role + (j === 4 ? '2' : j === 5 ? '3' : '2')
       await users.updateOne(
@@ -68,6 +55,7 @@ try {
           $setOnInsert: {
             orgId,
             role,
+            ...(j === 6 && { seniorReviewer: true }),
             name: [
               'Morgan Hale',
               'Sam Reed',
@@ -81,18 +69,17 @@ try {
             password: demoPassword,
           },
         },
-        { upsert: true },
+        { upsert: true }
       )
+      if (j === 6)
+        await users.updateOne(
+          { _id: id(1000 + i * 10 + j), orgId, role: 'reviewer' },
+          { $set: { seniorReviewer: true } }
+        )
     }
     for (const [j, name] of catalog.entries()) {
       const product = id(2000 + i * 10 + j)
-      const incident = [
-        'Collision',
-        'Water damage',
-        'Cancellation',
-        'Breakdown',
-        'Injury',
-      ][j]
+      const incident = ['Collision', 'Water damage', 'Cancellation', 'Breakdown', 'Injury'][j]
       const definition: Definition = {
         limit: 25000 + j * 5000,
         documents: ['Proof of loss'],
@@ -103,12 +90,7 @@ try {
           },
         ],
         fields: [
-          {
-            key: 'incident_date',
-            label: 'Incident date',
-            type: 'date',
-            required: true,
-          },
+          { key: 'incident_date', label: 'Incident date', type: 'date', required: true },
           {
             key: 'cause',
             label: 'Incident type',
@@ -140,39 +122,19 @@ try {
             label: 'Affected items',
             type: 'group',
             fields: [
-              {
-                key: 'description',
-                label: 'Description',
-                type: 'text',
-                required: true,
-              },
-              {
-                key: 'cost',
-                label: 'Estimated cost',
-                type: 'number',
-                min: 0,
-                required: true,
-              },
+              { key: 'description', label: 'Description', type: 'text', required: true },
+              { key: 'cost', label: 'Estimated cost', type: 'number', min: 0, required: true },
             ],
           },
         ],
         stages: [
-          {
-            id: 'intake',
-            label: 'Intake verification',
-            role: 'officer',
-            hours: 24,
-          },
-          {
-            id: 'review',
-            label: 'Coverage review',
-            role: 'reviewer',
-            hours: 48,
-          },
+          { id: 'intake', label: 'Intake verification', role: 'officer', hours: 24 },
+          { id: 'review', label: 'Coverage review', role: 'reviewer', hours: 48 },
           {
             id: 'high_value',
             label: 'High-value review',
             role: 'reviewer',
+            seniorOnly: true,
             hours: 12,
             when: { field: 'claim_amount', op: 'gt', value: 10000 },
           },
@@ -190,7 +152,7 @@ try {
             revision: 0,
           },
         },
-        { upsert: true },
+        { upsert: true }
       )
       for (let k = 0; k < 7; k++) {
         const status = statuses[(k + j) % statuses.length]
@@ -201,11 +163,7 @@ try {
           cause: incident,
           reference: 'DEMO-' + j + k,
         }
-        const stages = route(definition, {
-          ...answers,
-          claim_amount: amount,
-          insurance_type: name,
-        })
+        const stages = route(definition, { ...answers, claim_amount: amount, insurance_type: name })
         const stage = status === 'approved' ? stages.length - 1 : k % 2
         const done = status === 'approved' || status === 'rejected'
         const processingMs = (2 + k * 2) * hour
@@ -235,13 +193,8 @@ try {
             submittedAt: createdAt,
             deadline: new Date(now + (k * 7 - 5) * hour),
           }),
-          ...(done && {
-            closedAt: new Date(createdAt.getTime() + processingMs),
-            processingMs,
-          }),
-          ...(status === 'approved' && {
-            approvedAmount: Math.round(amount * 0.85),
-          }),
+          ...(done && { closedAt: new Date(createdAt.getTime() + processingMs), processingMs }),
+          ...(status === 'approved' && { approvedAmount: Math.round(amount * 0.85) }),
         }
         if (done || status === 'information')
           claim.events.push({
@@ -258,14 +211,12 @@ try {
         await claims.updateOne(
           { _id: id(3000 + i * 100 + j * 10 + k) },
           { $setOnInsert: claim },
-          { upsert: true },
+          { upsert: true }
         )
       }
     }
   }
-  console.log(
-    'Demo data ready: 3 organizations, 22 users, 15 products and 105 claims.',
-  )
+  console.log('Demo data ready: 3 organizations, 22 users, 15 products and 105 claims.')
 } finally {
   await client.close()
 }

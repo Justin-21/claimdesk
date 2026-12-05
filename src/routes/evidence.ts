@@ -2,7 +2,7 @@ import { Router } from 'express'
 import multer from 'multer'
 import { ObjectId } from 'mongodb'
 import { actorOf, allow } from '../auth'
-import { authorizeReview } from '../domain'
+import { canReviewStage } from '../domain'
 import { commentOf, fail, objectId } from '../http'
 import { change, event, getClaim } from '../services/claims'
 import { files } from '../store'
@@ -82,7 +82,7 @@ evidenceRoutes.patch(
   async (req, res) => {
     const claim = await getClaim(req)
     const actor = actorOf(req)
-    if (!authorizeReview(claim.status, claim.stages?.[claim.stage ?? 0]?.role, actor.role))
+    if (!canReviewStage(claim.status, claim.stages?.[claim.stage ?? 0], actor))
       return fail(403, 'Claim is assigned to a different queue')
     const { status, revision } = req.body
     if (!['verified', 'rejected', 'unverified'].includes(status))

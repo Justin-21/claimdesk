@@ -27,7 +27,12 @@ export function WorkflowEditor({
           <EditorSection
             key={stage.id}
             title={stage.label || 'Untitled stage'}
-            description={roles[stage.role] + ' · ' + stage.hours + ' h'}
+            description={
+              (stage.seniorOnly ? 'Senior reviewer' : roles[stage.role]) +
+              ' · ' +
+              stage.hours +
+              ' h'
+            }
           >
             <div className="row editor-actions">
               <button
@@ -63,7 +68,11 @@ export function WorkflowEditor({
                 <select
                   value={stage.role}
                   onChange={(e) =>
-                    mutate({ role: e.target.value as typeof stage.role, escalateTo: undefined })
+                    mutate({
+                      role: e.target.value as typeof stage.role,
+                      escalateTo: undefined,
+                      seniorOnly: undefined,
+                    })
                   }
                 >
                   <option value="officer">Claims Officer</option>
@@ -87,10 +96,31 @@ export function WorkflowEditor({
                 />{' '}
                 Can reject
               </label>
+              {stage.role === 'reviewer' && (
+                <label className="inline">
+                  <input
+                    type="checkbox"
+                    checked={!!stage.seniorOnly}
+                    onChange={(e) =>
+                      mutate({ seniorOnly: e.target.checked, escalateTo: undefined })
+                    }
+                  />
+                  Senior reviewers only
+                </label>
+              )}
+              <label className="inline">
+                <input
+                  type="checkbox"
+                  checked={!!stage.requiresVerifiedEvidence}
+                  onChange={(e) => mutate({ requiresVerifiedEvidence: e.target.checked })}
+                />
+                Require verified evidence to advance
+              </label>
               <label>
                 Escalate after deadline
                 <select
                   value={stage.escalateTo ?? ''}
+                  disabled={stage.seniorOnly}
                   onChange={(e) =>
                     mutate({ escalateTo: (e.target.value || undefined) as typeof stage.escalateTo })
                   }

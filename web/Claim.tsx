@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { authorizeReview, check, evaluate, type Answers } from '../src/domain'
+import { canReviewStage, check, evaluate, type Answers } from '../src/domain'
 import { ApiError, api, download } from './api'
 import { DynamicForm } from './Form'
 import { ClaimActivity } from './components/ClaimActivity'
@@ -64,7 +64,7 @@ export function ClaimDetail({
   const path = '/claims/' + id
   const editable = person.role === 'customer' && ['draft', 'information'].includes(claim.status)
   const active = claim.stages?.[claim.stage ?? 0]
-  const canReview = authorizeReview(claim.status, active?.role, person.role)
+  const canReview = canReviewStage(claim.status, active, person)
   const result = evaluate(claim.definition.fields, answers)
   const values = {
     ...result.answers,
@@ -241,7 +241,7 @@ export function ClaimDetail({
                 >
                   <strong>{stage.label}</strong>
                   <small>
-                    {roles[stage.role]} · {stage.hours} h
+                    {stage.seniorOnly ? 'Senior reviewer' : roles[stage.role]} · {stage.hours} h
                     {!claim.stages && stage.when ? ' · Conditional' : ''}
                   </small>
                 </li>

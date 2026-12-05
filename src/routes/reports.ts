@@ -117,7 +117,12 @@ reportRoutes.get('/notifications', async (req, res) => {
           .aggregate([
             { $match: { ...filter, status: 'pending' } },
             { $addFields: { assignment: { $arrayElemAt: ['$stages', '$stage'] } } },
-            { $match: { 'assignment.role': actor.role } },
+            {
+              $match: {
+                'assignment.role': actor.role,
+                ...(!actor.seniorReviewer && { 'assignment.seniorOnly': { $ne: true } }),
+              },
+            },
             { $sort: { deadline: 1 } },
             { $limit: 15 },
             { $project: { productName: 1, action: { $literal: 'assigned to your queue' } } },
