@@ -4,11 +4,16 @@ import { StatusBadge } from './ui'
 export function DashboardSummary({ data, open }: { data: Summary; open: (id: string) => void }) {
   const totals = data.totals[0]
   const due = data.deadlineCount[0]?.total ?? 0
-  const counts = [
-    { label: 'Total claims', value: totals?.total ?? 0, tone: 'total' },
-    { label: 'Pending claims', value: totals?.pending ?? 0, tone: 'open' },
-    { label: 'Approved claims', value: totals?.approved ?? 0, tone: 'completed' },
-    { label: 'Rejected claims', value: totals?.rejected ?? 0, tone: 'declined' },
+  const total = totals?.total ?? 0
+  const outcomes = [
+    { label: 'Pending', value: totals?.pending ?? 0, tone: 'open' },
+    { label: 'Approved', value: totals?.approved ?? 0, tone: 'completed' },
+    { label: 'Rejected', value: totals?.rejected ?? 0, tone: 'declined' },
+    {
+      label: 'Draft',
+      tone: 'draft',
+      value: total - (totals?.pending ?? 0) - (totals?.approved ?? 0) - (totals?.rejected ?? 0),
+    },
   ]
   const metrics = [
     { label: 'Requested amount', value: money(totals?.requested ?? 0) },
@@ -22,20 +27,32 @@ export function DashboardSummary({ data, open }: { data: Summary; open: (id: str
   return (
     <>
       <section className="claims-hero" aria-labelledby="claims-summary-title">
-        <div className="hero-orbit" aria-hidden="true" />
         <div className="hero-content">
-          <h2 id="claims-summary-title">Claims at a glance</h2>
-          <dl className="dashboard-counts">
-            {counts.map(({ label, value, tone }) => (
-              <div className={'stat stat-' + tone} key={label}>
-                <dt>
-                  <span className="stat-dot" aria-hidden="true" />
-                  {label}
-                </dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="hero-total">
+            <h2 id="claims-summary-title">Total claims</h2>
+            <p>{total.toLocaleString('en-IN')}</p>
+          </div>
+          <div className="hero-breakdown">
+            <h3>Status breakdown</h3>
+            <div className="status-meter" aria-hidden="true">
+              {outcomes
+                .filter(({ value }) => value > 0)
+                .map(({ label, tone, value }) => (
+                  <span key={label} className={'stat-' + tone} style={{ flex: value }} />
+                ))}
+            </div>
+            <dl className="dashboard-counts">
+              {outcomes.map(({ label, value, tone }) => (
+                <div className={'stat stat-' + tone} key={label}>
+                  <dt>
+                    <span className="stat-dot" aria-hidden="true" />
+                    {label}
+                  </dt>
+                  <dd>{value.toLocaleString('en-IN')}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </div>
       </section>
       <dl className="panel dashboard-metrics">
@@ -110,7 +127,7 @@ export function DashboardSummary({ data, open }: { data: Summary; open: (id: str
         <section className="panel stack">
           <div className="row spread">
             <h2>Processing deadlines</h2>
-            <span className="muted deadline-window">Next 48 hours and overdue</span>
+            <span className="deadline-window">{due} due or overdue</span>
           </div>
           {data.deadlines.length ? (
             <ul className="deadline-list">
