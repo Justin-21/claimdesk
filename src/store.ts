@@ -2,7 +2,7 @@ import { MongoClient, ObjectId } from 'mongodb'
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import type { Answers, Definition, Role, Stage, Status } from './domain'
 
-export const client = new MongoClient(process.env.MONGO_URL ?? 'mongodb://127.0.0.1:27017')
+export const client = new MongoClient(process.env.MONGO_URL ?? 'mongodb://127.0.0.1:27017', { promoteBuffers: true })
 export const db = client.db(process.env.MONGO_DB ?? 'claimdesk')
 export type User = { orgId: string; email: string; name: string; role: Role; password: string }
 export type Actor = Omit<User, 'password'> & { _id: ObjectId }

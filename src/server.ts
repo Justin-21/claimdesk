@@ -82,6 +82,7 @@ api.post('/products', allow('admin'), async (req, res) => {
 })
 api.put('/products/:id', allow('admin'), async (req, res) => {
   const { draft, revision } = req.body
+  if (!Number.isSafeInteger(revision) || revision < 0) return fail(422, 'A valid product revision is required')
   try { validateDefinition(draft) } catch (error) { return fail(422, (error as Error).message) }
   const updated = await products.findOneAndUpdate({ _id: objectId(req.params.id), orgId: actorOf(req).orgId, revision },
     { $set: { draft }, $inc: { revision: 1 } }, { returnDocument: 'after' })
@@ -89,7 +90,9 @@ api.put('/products/:id', allow('admin'), async (req, res) => {
   res.json(updated)
 })
 api.post('/products/:id/publish', allow('admin'), async (req, res) => {
-  const filter = { _id: objectId(req.params.id), orgId: actorOf(req).orgId, revision: req.body.revision }
+  const { revision } = req.body
+  if (!Number.isSafeInteger(revision) || revision < 0) return fail(422, 'A valid product revision is required')
+  const filter = { _id: objectId(req.params.id), orgId: actorOf(req).orgId, revision }
   const product = await products.findOne(filter)
   if (!product) return fail(409, 'Product unavailable or changed. Reload and retry.')
   const updated = await products.findOneAndUpdate(filter, {
@@ -137,10 +140,12 @@ api.get('/dashboard', async (req, res) => {
     payout: { $sum: '$approvedAmount' },
     averageMs: { $avg: '$processingMs' }
   }
+  const deadlineFilter = { status: { $in: ['pending', 'information'] }, deadline: { $lte: due(48) } }
   const [summary] = await claims.aggregate([{ $match: filter }, { $facet: {
     totals: [{ $group: { _id: null, ...metrics } }],
     products: [{ $group: { _id: '$productId', name: { $first: '$productName' }, ...metrics } }, { $sort: { name: 1 } }],
-    deadlines: [{ $match: { status: { $in: ['pending', 'information'] }, deadline: { $lte: due(48) } } },
+    deadlineCount: [{ $match: deadlineFilter }, { $count: 'total' }],
+    deadlines: [{ $match: deadlineFilter },
       { $sort: { deadline: 1 } }, { $limit: 20 }, { $project: { productName: 1, deadline: 1, status: 1 } }]
   } }]).toArray()
   res.json(summary)
@@ -285,7 +290,7 @@ api.get('/claims/:id/evidence/:file', async (req, res) => {
   if (!evidence) return fail(404, 'Document not found')
   const file = await files.findOne({ _id: objectId(evidence.id), orgId: claim.orgId, claimId: claim._id.toHexString() })
   if (!file) return fail(404, 'Document not found')
-  res.attachment(evidence.name).type(evidence.mime).send(Buffer.from(file.bytes.buffer))
+  res.attachment(evidence.name).type(evidence.mime).send(file.bytes)
 })
 api.patch('/claims/:id/evidence/:file', allow('officer', 'reviewer'), async (req, res) => {
   const claim = await getClaim(req)
@@ -299,6 +304,19 @@ api.patch('/claims/:id/evidence/:file', allow('officer', 'reviewer'), async (req
   res.json(await change(claim, { evidence: claim.evidence.map(item => item.id === prior.id ? { ...item, status, comment } : item) },
     event(actor, 'evidence reviewed', { label: prior.label, status, comment }), revision))
 })
+async function escalate() {
+  const overdue = claims.find({ status: 'pending', deadline: { $lte: timestamp() } })
+  for await (const claim of overdue) {
+    const index = claim.stage ?? 0
+    const stage = claim.stages?.[index]
+    if (!stage?.escalateTo || stage.role === stage.escalateTo) continue
+    await claims.updateOne({ _id: claim._id, orgId: claim.orgId, revision: claim.revision }, {
+      $set: { ['stages.' + index + '.role']: stage.escalateTo, deadline: due(stage.hours) },
+      $inc: { revision: 1 },
+      $push: { events: { at: timestamp(), actor: 'System', action: 'escalated', details: { stage: stage.label, next: stage.escalateTo } } }
+    })
+  }
+}
 app.use((error: Error & { status?: number }, _req: Request, res: Response, _next: NextFunction) => {
   const status = error instanceof multer.MulterError ? 422 : error.status ?? 500
   if (status >= 500) console.error(error)
@@ -307,4 +325,6 @@ app.use((error: Error & { status?: number }, _req: Request, res: Response, _next
 const port = Number(process.env.PORT ?? 3001)
 await client.connect()
 await indexes()
+const escalation = setInterval(() => void escalate().catch(error => console.error(error)), 30_000)
+escalation.unref()
 app.listen(port, '0.0.0.0', () => console.log('Claimdesk API listening on port ' + port))

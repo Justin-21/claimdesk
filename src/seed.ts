@@ -8,7 +8,7 @@ const roles: Role[] = ['admin', 'officer', 'reviewer', 'customer', 'customer', '
 const statuses: Status[] = ['pending', 'approved', 'approved', 'rejected', 'information', 'draft', 'pending']
 const hour = 3_600_000
 const now = Date.now()
-const demoPassword = hashPassword(process.env.DEMO_PASSWORD ?? 'ClaimdeskDemo!')
+const demoPassword = hashPassword(process.env.DEMO_PASSWORD || 'ClaimdeskDemo!')
 const id = (n: number) => new ObjectId(n.toString(16).padStart(24, '0'))
 
 try {

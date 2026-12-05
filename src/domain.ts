@@ -7,10 +7,10 @@ export type Field = {
   required?: boolean; visibleWhen?: Condition; requiredWhen?: Condition; options?: string[]
   min?: number; max?: number; fields?: Field[]; sum?: string[]
 }
-export type Stage = { id: string; label: string; role: 'officer' | 'reviewer'; when?: Condition; hours: number; allowReject?: boolean }
+export type Stage = { id: string; label: string; role: 'officer' | 'reviewer'; when?: Condition; hours: number; allowReject?: boolean; escalateTo?: 'officer' | 'reviewer' }
 export type Definition = {
   fields: Field[]; stages: Stage[]; limit: number; documents: string[]
-  eligibility?: Condition; documentRules?: { when: Condition; document: string }[]
+  eligibility?: Condition; documentRules?: { when?: Condition; document: string }[]
 }
 export type Status = 'draft' | 'pending' | 'information' | 'approved' | 'rejected'
 export function check(condition: Condition | undefined, values: Record<string, unknown>): boolean {
@@ -58,6 +58,7 @@ export function validateDefinition(definition: Definition) {
   const ids = new Set<string>()
   for (const stage of definition.stages) {
     if (!stage.id?.trim() || ids.has(stage.id) || !stage.label?.trim() || !['reviewer', 'officer'].includes(stage.role) || !Number.isFinite(stage.hours) || stage.hours <= 0 || stage.hours > 8760) throw new Error('Invalid workflow stage')
+    if (stage.escalateTo && (!['officer', 'reviewer'].includes(stage.escalateTo) || stage.escalateTo === stage.role)) throw new Error('Choose a different escalation role')
     validateCondition(stage.when, keys)
     ids.add(stage.id)
   }
