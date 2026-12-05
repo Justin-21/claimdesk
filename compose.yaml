@@ -1,0 +1,38 @@
+services:
+  mongo:
+    image: mongo:8
+    volumes:
+      - mongodb:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping: 1})"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+  api:
+    build: .
+    command: sh -c "pnpm seed && pnpm dev"
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: claimdesk
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-ClaimdeskDemo!}
+    ports:
+      - "127.0.0.1:3001:3001"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src
+  web:
+    build: .
+    command: pnpm web
+    environment:
+      API_TARGET: http://api:3001
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      - api
+    volumes:
+      - ./web:/app/web
+      - ./src:/app/src
+volumes:
+  mongodb:
