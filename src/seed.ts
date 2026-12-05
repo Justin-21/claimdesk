@@ -80,12 +80,15 @@ try {
     for (const [j, name] of catalog.entries()) {
       const product = id(2000 + i * 10 + j)
       const incident = ['Collision', 'Water damage', 'Cancellation', 'Breakdown', 'Injury'][j]
+      const reviewThreshold = [10000, 14000, 8000, 12000, 6500][j]
+      const intakeHours = [24, 36, 12, 24, 16][j]
+      const reviewHours = [48, 72, 24, 36, 24][j]
       const definition: Definition = {
         limit: 25000 + j * 5000,
         documents: ['Proof of loss'],
         documentRules: [
           {
-            when: { field: 'claim_amount', op: 'gt', value: 10000 },
+            when: { field: 'claim_amount', op: 'gt', value: reviewThreshold },
             document: 'Itemized estimate',
           },
         ],
@@ -128,15 +131,15 @@ try {
           },
         ],
         stages: [
-          { id: 'intake', label: 'Intake verification', role: 'officer', hours: 24 },
-          { id: 'review', label: 'Coverage review', role: 'reviewer', hours: 48 },
+          { id: 'intake', label: 'Intake verification', role: 'officer', hours: intakeHours },
+          { id: 'review', label: 'Coverage review', role: 'reviewer', hours: reviewHours },
           {
             id: 'high_value',
             label: 'High-value review',
             role: 'reviewer',
             seniorOnly: true,
             hours: 12,
-            when: { field: 'claim_amount', op: 'gt', value: 10000 },
+            when: { field: 'claim_amount', op: 'gt', value: reviewThreshold },
           },
         ],
       }

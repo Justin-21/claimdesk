@@ -96,6 +96,12 @@ test(
           ].map(login)
         )
       assert.equal((await request<unknown[]>('/organizations', { token: superAdmin })).length, 3)
+      const demoProducts = await request<Item[]>('/products', { token: admin })
+      assert.equal(demoProducts.length, 5)
+      assert.equal(
+        new Set(demoProducts.map((product) => JSON.stringify(product.draft.stages))).size,
+        5
+      )
       await request('/claims', { token: superAdmin, status: 403 })
       await request('/products', {
         method: 'POST',
