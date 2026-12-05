@@ -12,15 +12,31 @@ docker compose up --build
 
 Open http://localhost:5173. The API starts after MongoDB is healthy and the demo seeder has run. Seed records have deterministic IDs, so restarting the API preserves changes made during a demo. Keep the services on localhost for local development.
 
-For a native setup, start MongoDB locally and use Node.js 24 and pnpm 11.25.0. The API reads environment variables from the shell. See `.env.example` for optional overrides.
+### Native setup and MongoDB
+
+Use Node.js 24 with npm and a running MongoDB instance. From the project root, copy the example and install both the frontend and backend dependencies:
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm seed
-pnpm dev
+cp .env.example .env
+npm ci
 ```
 
-Run `pnpm web` in a second terminal. Set `MONGO_URL` when MongoDB uses a different port.
+Set `MONGO_URL` in the root `.env` file. For MongoDB on your computer, use:
+
+```dotenv
+MONGO_URL=mongodb://127.0.0.1:27017
+MONGO_DB=claimdesk
+PORT=3001
+```
+
+For MongoDB Atlas, paste your cluster's driver connection string as `MONGO_URL`. Use a database user with read and write access to the database named by `MONGO_DB`, and allow your machine's IP in Atlas network access. Keep the connection string in `.env`, which Git ignores. Express and the seeder use this string on the server.
+
+```sh
+npm run seed
+npm run dev
+```
+
+Run `npm run web` in a second terminal and open http://localhost:5173. The API and seeder load `.env` automatically. Environment variables you export in the terminal take precedence. If you change `PORT`, Vite uses the new port automatically. Set `API_TARGET` when the API runs on a different host.
 
 ## Demo sign-ins
 
@@ -52,17 +68,25 @@ Use `customer2@aster.example` to test claim ownership. Replace `aster.example` w
 - **Workflow.** Stages run in configured order and can be included by matching claim facts against structured rules. Stage roles determine who can decide. A timed task scans overdue pending claims and reassigns stages with an escalation role. Revision checks coordinate decisions, escalations and edits. A single claim update commits the change and its audit event together.
 - **Evidence and reports.** File bytes live in a separate MongoDB collection. The download route checks claim scope and evidence membership. The API accepts PDF, PNG and JPEG signatures up to 5 MB. Reports aggregate filtered claim data server-side. Approval rate uses decided claims as its denominator, and processing time runs from first submission to final decision.
 
+### Backend layout
+
+- `src/server.ts` connects MongoDB, creates indexes, starts the escalation job and listens for requests.
+- `src/app.ts` mounts the Express routers, applies role gates and handles errors.
+- `src/routes/` contains separate handlers for sessions, products, claims, evidence and reports.
+- `src/auth.ts` authenticates bearer tokens and applies role permissions. `src/services/claims.ts` handles tenant-scoped lookups, version snapshots, and revision-checked updates. `src/services/workflow.ts` handles decisions and escalation.
+- `src/domain.ts` contains the shared form evaluator and workflow rules. `src/config.ts` loads settings, and `src/store.ts` sets up MongoDB collections and indexes.
+
 ## Tests
 
 ```sh
-pnpm test
-pnpm build
-TEST_MONGO_URL=mongodb://127.0.0.1:27017 pnpm test
+npm test
+npm run build
+TEST_MONGO_URL=mongodb://127.0.0.1:27017 npm test
 ```
 
 The first command runs unit tests. Setting `TEST_MONGO_URL` also runs the HTTP integration suite against a fresh, temporary database. It seeds fake data, starts a separate API on port 33119, checks tenant and owner isolation, role enforcement, document bytes and access, backend validation, routing, version pinning and stale decisions, then removes the temporary database. Use `TEST_API_PORT` if that port is occupied.
 
-With Docker Compose running, use `docker compose run --rm -e TEST_MONGO_URL=mongodb://mongo:27017 api pnpm test`.
+With Docker Compose running, use `docker compose run --rm -e TEST_MONGO_URL=mongodb://mongo:27017 api npm test`.
 
 ## Decisions
 

@@ -10,7 +10,7 @@ services:
       retries: 20
   api:
     build: .
-    command: sh -c "pnpm seed && pnpm dev"
+    command: sh -c "npm run seed && npm run dev"
     environment:
       MONGO_URL: mongodb://mongo:27017
       MONGO_DB: claimdesk
@@ -24,7 +24,7 @@ services:
       - ./src:/app/src
   web:
     build: .
-    command: pnpm web
+    command: npm run web
     environment:
       API_TARGET: http://api:3001
     ports:
