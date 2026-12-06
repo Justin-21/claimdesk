@@ -9,6 +9,12 @@
   --accent: #2449c3;
   --ink: #101e43;
   --panel: #fff;
+  --control-bg: #f8fafc;
+  --control-border: #d4dce8;
+  --control-hover: #94a6c0;
+  --control-focus: #365ce3;
+  --control-radius: 10px;
+  --control-height: 44px;
 }
 * {
   box-sizing: border-box;
@@ -25,7 +31,7 @@ textarea {
 }
 button {
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   background: var(--accent);
   color: #fff;
   padding: 0.62rem 0.95rem;
@@ -33,7 +39,7 @@ button {
   cursor: pointer;
 }
 button:hover:not(:disabled) {
-  filter: brightness(0.94);
+  filter: brightness(0.93);
 }
 button:disabled {
   cursor: default;
@@ -49,7 +55,7 @@ summary:focus-visible {
 }
 button.secondary {
   background: #fff;
-  border-color: var(--border);
+  border-color: var(--control-border);
   color: #2043b9;
 }
 button.quiet,
@@ -71,28 +77,134 @@ select,
 textarea,
 output {
   width: 100%;
-  border: 1px solid #d9dee6;
-  border-radius: 7px;
-  min-height: 39px;
-  background: #fff;
-  color: #101e43;
-  padding: 0.48rem 0.63rem;
+  min-width: 0;
+  min-height: var(--control-height);
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
+  background-color: var(--control-bg);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.35;
+  padding: 0.63rem 0.78rem;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
 }
-input:disabled,
-select:disabled {
-  background: #f1f3f7 !important;
-  color: #475267;
+:is(input, select, textarea):not(:disabled):not([type='checkbox']):not([type='radio']):hover {
+  border-color: var(--control-hover);
+  background-color: #fff;
+}
+:is(input, select, textarea):not([type='checkbox']):not([type='radio']):focus-visible {
+  border-color: var(--control-focus);
+  background-color: #fff;
+  outline: 3px solid #c6d3ff;
+  outline-offset: 1px;
+}
+:is(input, select, textarea):disabled {
+  background-color: #eef2f6;
+  color: #586679;
+  cursor: default;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #65748a;
 }
 textarea {
-  min-height: 80px;
+  min-height: 96px;
   resize: vertical;
+}
+select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-inline-end: 2.25rem;
+  cursor: pointer;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #546683 50%),
+    linear-gradient(135deg, #546683 50%, transparent 50%);
+  background-position:
+    calc(100% - 17px) 51%,
+    calc(100% - 12px) 51%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+select:not([multiple]):not([size]):disabled {
+  cursor: default;
+}
+@supports (appearance: base-select) and selector(::picker(select)) {
+  @media (pointer: fine) {
+    select:not([multiple]):not([size]),
+    select:not([multiple]):not([size])::picker(select) {
+      appearance: base-select;
+    }
+    select:not([multiple]):not([size]) {
+      align-items: center;
+      gap: 0.6rem;
+      background-image: none;
+      padding-inline-end: 0.8rem;
+    }
+    select::picker-icon {
+      color: #546683;
+      margin-inline-start: auto;
+    }
+    select:open::picker-icon {
+      rotate: 180deg;
+    }
+    select:not([multiple]):not([size])::picker(select) {
+      min-width: anchor-size(width);
+      max-height: min(60vh, 18rem);
+      margin-block: 0.3rem;
+      padding: 0.3rem;
+      border: 1px solid var(--control-border);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 12px 28px #16285026;
+    }
+    select:not([multiple]):not([size]) option {
+      gap: 0.45rem;
+      padding: 0.56rem 0.62rem;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    select:not([multiple]):not([size]) option::checkmark {
+      order: 1;
+      margin-inline-start: auto;
+      color: var(--accent);
+    }
+    select:not([multiple]):not([size]) option:checked {
+      color: #19389b;
+      font-weight: 650;
+      background-color: #eaf0ff;
+    }
+    select:not([multiple]):not([size]) option:is(:hover, :focus-visible) {
+      background-color: #e1eaff;
+      color: #142f86;
+    }
+  }
+}
+input[type='file'] {
+  padding: 0.35rem;
+  font-size: 0.82rem;
+}
+input::file-selector-button {
+  margin-inline-end: 0.55rem;
+  padding: 0.44rem 0.64rem;
+  border: 1px solid #d1dcef;
+  border-radius: 7px;
+  color: #2146b0;
+  background: #edf3ff;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
 }
 label {
   display: flex;
   flex-direction: column;
-  gap: 0.36rem;
-  font-size: 0.88rem;
-  font-weight: 550;
+  gap: 0.42rem;
+  color: #26354c;
+  font-size: 0.83rem;
+  font-weight: 620;
   line-height: 1.4;
   min-width: 0;
 }
@@ -100,7 +212,27 @@ label {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.55rem;
+}
+.inline > :is(input[type='checkbox'], input[type='radio']) {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+}
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  input,
+  select,
+  textarea {
+    transition: none;
+  }
 }
 fieldset {
   border: 1px solid var(--border);
@@ -277,15 +409,39 @@ small {
   box-shadow: 0 2px 7px #22375f0b;
 }
 .filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
+  container-type: inline-size;
 }
-.filter-bar label {
-  flex: 1 1 125px;
+.filter-controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.9rem;
+}
+.filter-bar.is-searchable .filter-controls {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.6rem;
+}
+@container (max-width: 660px) {
+  .filter-controls,
+  .filter-bar.is-searchable .filter-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 325px) {
+  .filter-controls,
+  .filter-bar.is-searchable .filter-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .start-claim {
   align-items: end;
+}
+.start-claim button {
+  min-height: var(--control-height);
 }
 .start-claim label {
   min-width: min(230px, 100%);
