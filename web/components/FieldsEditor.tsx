@@ -25,6 +25,7 @@ export function FieldsEditor({
   child?: boolean
 }) {
   const [drag, setDrag] = useState<number | null>(null)
+  const [over, setOver] = useState<number | null>(null)
   const types = child ? fieldTypes.filter((type) => type !== 'group') : fieldTypes
   function move(from: number, to: number) {
     if (to < 0 || to >= fields.length || from === to) return
@@ -41,9 +42,13 @@ export function FieldsEditor({
         return (
           <div
             key={index}
-            className="field-sort-item"
+            className={'field-sort-item' + (over === index && drag !== index ? ' drop-target' : '')}
             onDragOver={(e) => {
-              if (drag !== null) e.preventDefault()
+              if (drag === null) return
+              e.preventDefault()
+              e.stopPropagation()
+              e.dataTransfer.dropEffect = 'move'
+              setOver(index)
             }}
             onDrop={(e) => {
               if (drag === null) return
@@ -51,6 +56,7 @@ export function FieldsEditor({
               e.stopPropagation()
               move(drag, index)
               setDrag(null)
+              setOver(null)
             }}
           >
             <div className="field-sort">
@@ -61,9 +67,13 @@ export function FieldsEditor({
                 onDragStart={(e) => {
                   e.stopPropagation()
                   e.dataTransfer.setData('text/plain', String(index))
+                  e.dataTransfer.effectAllowed = 'move'
                   setDrag(index)
                 }}
-                onDragEnd={() => setDrag(null)}
+                onDragEnd={() => {
+                  setDrag(null)
+                  setOver(null)
+                }}
               >
                 ⠿
               </span>

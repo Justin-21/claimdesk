@@ -4,6 +4,7 @@ import { api } from './api'
 import { CoverageEditor } from './components/CoverageEditor'
 import { WorkflowEditor } from './components/WorkflowEditor'
 import { FieldsEditor } from './components/FieldsEditor'
+import { FormPreview } from './components/FormPreview'
 import type { ProductView } from './types'
 
 export function Builder({
@@ -19,6 +20,12 @@ export function Builder({
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  let definitionError = ''
+  try {
+    validateDefinition(draft)
+  } catch (error) {
+    definitionError = (error as Error).message
+  }
   const keys = [
     ...new Set(['claim_amount', 'insurance_type', ...draft.fields.map((field) => field.key)]),
   ]
@@ -60,14 +67,23 @@ export function Builder({
           </p>
         </div>
         <div className="row">
-          <button className="secondary" disabled={busy} onClick={() => void save(false)}>
+          <button
+            className="secondary"
+            disabled={busy || !!definitionError}
+            onClick={() => void save(false)}
+          >
             Save draft
           </button>
-          <button disabled={busy} onClick={() => void save(true)}>
+          <button disabled={busy || !!definitionError} onClick={() => void save(true)}>
             Publish version
           </button>
         </div>
       </div>
+      {definitionError && (
+        <div className="alert" role="alert">
+          {definitionError}
+        </div>
+      )}
       {error && (
         <div className="alert" role="alert">
           {error}
@@ -79,7 +95,7 @@ export function Builder({
         </div>
       )}
       <nav className="tabs" aria-label="Product settings">
-        {['Form', 'Workflow', 'Coverage'].map((name) => (
+        {['Form', 'Workflow', 'Coverage', 'Preview as customer'].map((name) => (
           <button
             className={tab === name ? 'selected' : 'quiet'}
             key={name}
@@ -92,6 +108,12 @@ export function Builder({
       {tab === 'Form' && (
         <FieldsEditor fields={draft.fields} update={(fields) => setDraft({ ...draft, fields })} />
       )}
+      {tab === 'Preview as customer' &&
+        (definitionError ? (
+          <p className="muted">Resolve the draft errors to open the preview.</p>
+        ) : (
+          <FormPreview definition={draft} productName={product.name} />
+        ))}
       {tab === 'Workflow' && (
         <WorkflowEditor
           stages={draft.stages}

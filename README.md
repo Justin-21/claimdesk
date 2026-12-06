@@ -85,9 +85,11 @@ npm run build
 TEST_MONGO_URL=mongodb://127.0.0.1:27017 npm test
 ```
 
-The first command runs unit tests. Setting `TEST_MONGO_URL` also runs the HTTP integration suite against a fresh, temporary database. It seeds fake data, starts a separate API on port 33119, checks tenant and owner isolation, role enforcement, document bytes and access, backend validation, routing, version pinning and stale decisions, then removes the temporary database. Use `TEST_API_PORT` if that port is occupied.
+The first command runs unit tests. Setting `TEST_MONGO_URL` also runs the HTTP integration suite against a fresh, temporary database. It seeds fake data, starts a separate API on port 33119, checks tenant and owner isolation, role enforcement, document bytes and access, backend validation, routing, version pinning and stale decisions, then removes the temporary database. It publishes a new version with two claims in review, rejects a stale draft submission, and checks that competing reviewers can record only one final decision. Use `TEST_API_PORT` if that port is occupied.
 
 With Docker Compose running, use `docker compose run --rm -e TEST_MONGO_URL=mongodb://mongo:27017 api npm test`.
+
+GitHub Actions builds and starts a fresh Docker Compose deployment, signs in through the frontend proxy with a seeded account, and runs the production build and MongoDB integration suite.
 
 ## Decisions
 

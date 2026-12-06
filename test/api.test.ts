@@ -23,7 +23,7 @@ test(
     const mongo = new MongoClient(mongoUrl!)
     async function request<T = Record<string, unknown>>(
       path: string,
-      options: { method?: string; token?: string; body?: unknown; status?: number } = {}
+      options: { method?: string; token?: string; body?: unknown; status?: number | number[] } = {}
     ) {
       const { method = 'GET', token, body, status = 200 } = options
       const headers: Record<string, string> = {}
@@ -35,7 +35,8 @@ test(
         body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
       })
       const text = await response.text()
-      assert.equal(response.status, status, text)
+      if (Array.isArray(status)) assert(status.includes(response.status), text)
+      else assert.equal(response.status, status, text)
       return text ? (JSON.parse(text) as T) : (undefined as T)
     }
     const login = async (email: string) =>
@@ -54,6 +55,7 @@ test(
       definition: Definition
       draft: Definition
       evidence: { id: string }[]
+      events: { action: string }[]
     }
     try {
       const seed = spawn(process.execPath, ['--import', 'tsx', 'src/seed.ts'], {
@@ -199,6 +201,35 @@ test(
         },
       })
       assert.equal(submitted.status, 'pending')
+      const createDraft = async () =>
+        '/claims/' +
+        (
+          await request<{ id: string }>('/claims', {
+            method: 'POST',
+            token: customer,
+            body: { productId },
+            status: 201,
+          })
+        ).id
+      const [inReview, staleDraft] = await Promise.all([createDraft(), createDraft()])
+      const secondEvidence = await request<Item>(inReview + '/evidence', {
+        method: 'POST',
+        token: customer,
+        body: evidence,
+        status: 201,
+      })
+      const submitV1 = {
+        version: 1,
+        amount: 500,
+        answers: { detail: 'Another claim' },
+        submit: true,
+      }
+      await request(inReview, {
+        method: 'PUT',
+        token: customer,
+        body: { ...submitV1, revision: secondEvidence.revision },
+      })
+      assert.equal((await request<Item>(staleDraft, { token: customer })).version, 1)
       const versionTwo = structuredClone(definition)
       versionTwo.fields[0].label = 'Detail v2'
       versionTwo.stages[0].label = 'Intake v2'
@@ -207,12 +238,29 @@ test(
         token: admin,
         body: { draft: versionTwo, revision: pub.revision },
       })
-      await request('/products/' + productId + '/publish', {
-        method: 'POST',
-        token: admin,
-        body: { revision: edited.revision },
+      const [published, old, secondOld] = await Promise.all([
+        request<Item>('/products/' + productId + '/publish', {
+          method: 'POST',
+          token: admin,
+          body: { revision: edited.revision },
+        }),
+        request<Item>(path, { token: officer }),
+        request<Item>(inReview, { token: officer }),
+      ])
+      assert.equal(published.version, 2)
+      assert.deepEqual(secondOld.definition, old.definition)
+      assert.equal(secondOld.version, 1)
+      assert.equal((await request<Item>(inReview, { token: officer })).version, 1)
+      const stale = await request<{ message: string }>(staleDraft, {
+        method: 'PUT',
+        token: customer,
+        body: { ...submitV1, revision: 0 },
+        status: 409,
       })
-      const old = await request<Item>(path, { token: officer })
+      assert.match(stale.message, /published form changed/i)
+      const reloaded = await request<Item>(staleDraft, { token: customer })
+      assert.equal(reloaded.status, 'draft')
+      assert.equal(reloaded.version, 2)
       assert.equal(old.version, 1)
       assert.equal(old.definition.fields[0].label, 'Detail v1')
       assert.equal(old.definition.stages[0].label, 'Intake v1')
@@ -252,12 +300,29 @@ test(
         body: { ...decision.body, revision: advanced.revision },
         status: 403,
       })
-      const closed = await request<Item>(path + '/decision', {
-        method: 'POST',
-        token: senior,
-        body: { revision: advanced.revision, action: 'approve', approvedAmount: 450 },
-      })
+      // Keep the ordinary-reviewer denial above, then grant the second reviewer
+      // the same capability so both decisions genuinely compete for one revision.
+      await mongo
+        .db(db)
+        .collection('users')
+        .updateOne({ email: 'reviewer@aster.example' }, { $set: { seniorReviewer: true } })
+      const decisions = await Promise.all(
+        [senior, reviewer].map((token) =>
+          request<Item | { message: string }>(path + '/decision', {
+            method: 'POST',
+            token,
+            status: [200, 403, 409],
+            body: { revision: advanced.revision, action: 'approve', approvedAmount: 450 },
+          })
+        )
+      )
+      assert.equal(
+        decisions.filter((result) => 'status' in result && result.status === 'approved').length,
+        1
+      )
+      const closed = await request<Item>(path, { token: senior })
       assert.equal(closed.status, 'approved')
+      assert.equal(closed.events.filter((event) => event.action === 'approved').length, 1)
     } finally {
       server?.kill()
       await mongo.db(db).dropDatabase()
